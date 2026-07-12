@@ -1,0 +1,1 @@
+console.log("PricePulse UI loaded");

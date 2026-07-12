@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="page">
+
+  <!-- Top Row -->
+  <div class="top-row">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    {% if current_user %}
+    <a href="/logout" class="login-btn"
+      style="background:#ff5c5c; font-size:15px; padding:12px 20px; text-decoration:none;">Logout</a>
+    {% else %}
+    <a href="/login" class="login-btn" style="text-decoration:none;">Login</a>
+    {% endif %}
+  </div>
+
+  <!-- Title -->
+  <h1 class="page-title">Profile</h1>
+
+  {% if current_user %}
+  <!-- Logged-in Profile Card -->
+  <div class="profile-card">
+    <div style="display:flex; align-items:center; gap:16px; margin-bottom:16px;">
+      <div class="profile-avatar">{{ current_user.name[0]|upper }}</div>
+      <div>
+        <p style="margin:0; font-size:20px; font-weight:700; color:#fff;">{{ current_user.name }}</p>
+        <p style="margin:4px 0 0; font-size:15px; color:#8f93a1;">{{ current_user.email }}</p>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <!-- Login Prompt Card -->
+  <div class="profile-card">
+    <p>
+      Login to have a Smooth and Personalised experience across
+      Web, Mobile & Extension
+    </p>
+    <a href="/login" class="full-btn">Login</a>
+  </div>
+  {% endif %}
+
+  <!-- Menu: For You -->
+  <div class="menu-group">
+    <h3>For you</h3>
+    <a href="/alerts" class="menu-item">
+      <span>Your Alerts</span><span>›</span>
+    </a>
+    <div class="menu-item" onclick="openSection('settings-section')">
+      <span>Settings</span><span>›</span>
+    </div>
+  </div>
+
+  <!-- Menu: Help & Feedback -->
+  <div class="menu-group">
+    <h3>Help & Feedback</h3>
+    <div class="menu-item" onclick="openSection('help-section')">
+      <span>Help & Support</span><span>›</span>
+    </div>
+    <div class="menu-item" onclick="openSection('faq-section')">
+      <span>FAQ's</span><span>›</span>
+    </div>
+  </div>
+
+  <!-- Menu: General -->
+  <div class="menu-group">
+    <h3>General</h3>
+    <div class="menu-item" onclick="openSection('privacy-section')">
+      <span>Privacy Policy</span><span>›</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ==================== SETTINGS SECTION ==================== -->
+<div id="settings-section" class="profile-section hidden">
+  <div class="page">
+    <div class="top-row">
+      <button class="back-btn" onclick="closeSection('settings-section')">‹</button>
+    </div>
+    <h1 class="page-title" style="color:#6b68ff;">Settings</h1>
+
+    <!-- Customise Deals Bottom Sheet -->
+    <div class="settings-sheet">
+      <div class="sheet-handle"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h2 style="margin:0; font-size:18px; font-weight:700;">Customise Deals</h2>
+      </div>
+      <p style="color:#8f93a1; font-size:14px; margin-bottom:18px;">Which categories do you usually shop from?</p>
+
+      <div class="category-chips" id="category-chips">
+        <button class="chip" data-selected="false">Miscellaneous</button>
+        <button class="chip" data-selected="false">Bags, Wallets & Belts</button>
+        <button class="chip" data-selected="false">Pens & Stationery</button>
+        <button class="chip" data-selected="false">Mobiles & Accessories</button>
+        <button class="chip" data-selected="false">Footwear</button>
+        <button class="chip" data-selected="false">Automation & Robotics</button>
+        <button class="chip" data-selected="false">Festive Decor & Gifting</button>
+        <button class="chip" data-selected="false">Kitchen, Cookware & Serveware</button>
+        <button class="chip selected" data-selected="true">Health & Personal Care Appliances</button>
+        <button class="chip" data-selected="false">Watches</button>
+        <button class="chip" data-selected="false">Clothing and Accessories</button>
+        <button class="chip selected" data-selected="true">Beauty and Grooming</button>
+        <button class="chip" data-selected="false">Vehicles</button>
+        <button class="chip" data-selected="false">Home Lighting</button>
+        <button class="chip selected" data-selected="true">Computers</button>
+        <button class="chip" data-selected="false">Electronics</button>
+        <button class="chip" data-selected="false">Sports & Fitness</button>
+      </div>
+
+      <button class="full-btn" style="margin-top:20px;" onclick="closeSection('settings-section')">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== HELP & SUPPORT SECTION ==================== -->
+<div id="help-section" class="profile-section hidden">
+  <div class="page">
+    <div class="top-row">
+      <button class="back-btn" onclick="closeSection('help-section')">‹</button>
+    </div>
+    <h1 class="page-title">Help & Support</h1>
+    <p class="subtext">Get help with using PricePulse and find answers to common questions.</p>
+
+    <div class="support-card" onclick="window.location.href='mailto:support@pricepulse.app'">
+      <div>
+        <p style="margin:0; font-size:16px; font-weight:700; color:#fff;">Contact Support</p>
+        <p style="margin:6px 0 0; font-size:14px; color:#8f93a1;">Get in touch with our support team via email</p>
+      </div>
+      <span style="color:#8f93a1; font-size:20px;">›</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== FAQ SECTION ==================== -->
+<div id="faq-section" class="profile-section hidden">
+  <div class="page">
+    <div class="top-row">
+      <button class="back-btn" onclick="closeSection('faq-section')">‹</button>
+    </div>
+    <h2 class="page-title" style="font-size:20px;">Frequently Asked Questions</h2>
+
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>What is PricePulse?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">PricePulse is a smart price comparison platform that helps you find the best prices across Amazon, Flipkart, Myntra, and 30+ other stores — all in one place.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>How does PricePulse work?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">PricePulse uses advanced web scraping to search multiple e-commerce platforms simultaneously. Results are compared and tagged (Lowest Price, Below Avg, etc.) to help you make smart buying decisions.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>What is Price History?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">Price History tracks the price changes of a product over time. This helps you understand pricing trends and decide the best time to buy.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>What is a Price Tracker?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">A Price Tracker monitors the price of a specific product and notifies you when the price drops to your desired level.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>What is a Price Drop Alert?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">Price Drop Alert is a notification sent to you when the price of a product you're tracking drops below a threshold you set.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>Benefits of Price Tracking</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">Price tracking saves you money by letting you buy at the lowest price, avoid fake discounts, and make informed purchasing decisions.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>How can I track the price history of a product?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">Search for the product on PricePulse and click on the product card to view its detailed price history chart.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>Is PricePulse free to use?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">Yes! PricePulse is completely free. We don't charge any fees. Our mission is to help shoppers find the best deals.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>How do I set price alerts?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">Visit any product page and click the "Set Price Alert" button. Enter your target price and we'll email you when the price drops.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span>Which websites does PricePulse support?</span>
+          <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="faq-a">PricePulse supports Amazon, Flipkart, Myntra, Meesho, Ajio, Nykaa, Croma, JioMart, and 25+ other popular Indian e-commerce stores.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PRIVACY POLICY SECTION ==================== -->
+<div id="privacy-section" class="profile-section hidden">
+  <div class="page">
+    <div class="top-row">
+      <button class="back-btn" onclick="closeSection('privacy-section')">‹</button>
+    </div>
+    <h1 class="page-title">Privacy Policy</h1>
+    <p class="subtext" style="margin-bottom:24px;">Last updated: April 1, 2026</p>
+
+    <div class="privacy-content">
+      <h3>It Starts with Your Consent</h3>
+      <p>Your consent is paramount. You can revoke our access to your data anytime by adjusting your permission settings. However, please note that revoking access to essential permissions may lead to certain features not functioning as expected or becoming unavailable. You also have the right to request the deletion of your data, although in some cases, PricePulse and relevant third parties may retain certain data as required by applicable laws.</p>
+
+      <h3>Using Cookies</h3>
+      <p>Cookies allow us to recognize your browser and provide personalized features, recommendations, and offers. You can manage cookie settings through your browser's help menu. However, disabling cookies may hinder your ability to access certain features of our services.</p>
+
+      <h3>Security Comes First</h3>
+      <p>We prioritize security in everything we do. Our systems employ strong physical, administrative, and technical safeguards to protect your data from unauthorized access and disclosure. When using our services, be aware that you might encounter links to third-party websites or apps that are not affiliated with us. PricePulse is not responsible for their privacy practices or any actions taken during transactions with them.</p>
+
+      <h3>Compliance Matters</h3>
+      <p>PricePulse is committed to maintaining compliance with applicable data protection regulations. We ensure that all necessary measures are taken to protect your data and adhere to relevant legal requirements.</p>
+
+      <h3>Let's Talk!</h3>
+      <p>If you have any questions or concerns regarding our privacy practices, please reach out through our support channels. support@pricepulse.app</p>
+
+      <h3>Children's Privacy</h3>
+      <p>The service is not intended for use by children under 18. We do not knowingly collect personal data from children. If you believe a child has provided us with personal information, please contact us immediately.</p>
+
+      <h3>Change is Inevitable</h3>
+      <p>PricePulse reserves the right to modify this privacy policy as necessary. Any changes will take effect immediately upon posting the revised policy. We recommend reviewing this page periodically for the most current information about our privacy practices. By using our services, you agree to the updated privacy policy.</p>
+
+      <a href="#" style="color:#6b68ff; font-size:15px; font-weight:600; display:block; margin-top:24px;">View Complete Privacy Policy</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function openSection(id) {
+  document.getElementById(id).classList.remove('hidden');
+  document.getElementById(id).classList.add('visible');
+}
+
+function closeSection(id) {
+  document.getElementById(id).classList.remove('visible');
+  document.getElementById(id).classList.add('hidden');
+}
+
+function toggleFaq(el) {
+  const item = el.closest('.faq-item');
+  item.classList.toggle('open');
+}
+
+// Category chip toggle
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', function() {
+    this.classList.toggle('selected');
+  });
+});
+</script>
+
+{% endblock %}

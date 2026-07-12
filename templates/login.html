@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="page">
+
+  <!-- Top Row -->
+  <div class="top-row">
+    <button class="back-btn" onclick="history.back()">‹</button>
+  </div>
+
+  <h1 class="page-title">Welcome Back</h1>
+  <p class="subtext">Login to access your alerts and saved prices</p>
+
+  <!-- Error Message -->
+  {% if error %}
+  <div class="auth-error">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="15" y1="9" x2="9" y2="15" />
+      <line x1="9" y1="9" x2="15" y2="15" />
+    </svg>
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <!-- Login Form -->
+  <form class="auth-form" method="POST" action="/login">
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" placeholder="Enter your email" required autocomplete="email">
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Enter your password" required
+        autocomplete="current-password">
+    </div>
+
+    <button type="submit" class="auth-btn">Login</button>
+  </form>
+
+  <p class="auth-switch">
+    Don't have an account? <a href="/signup">Create Account</a>
+  </p>
+
+</div>
+
+{% endblock %}

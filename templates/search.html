@@ -1,0 +1,283 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="page">
+
+  <h1 class="hero-title">Smart Search</h1>
+  <p class="subtext">Discover products across Amazon, Flipkart &amp; more</p>
+
+  <!-- SEARCH FORM -->
+  <form id="search-form" method="POST" action="/search">
+    <div class="searchbar">
+      <input type="text" name="query" id="search-input" placeholder="Search or Paste a Product Link"
+        value="{{ query if query else '' }}" autocomplete="off"
+        style="flex:1;background:none;border:none;color:white;outline:none;font-size:18px;">
+      <button type="submit" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">
+        ⌕
+      </button>
+    </div>
+  </form>
+
+  <!-- LOADING SPINNER (hidden by default) -->
+  <div id="search-loading" style="display:none; text-align:center; margin-top:40px;">
+    <div class="pulse-loader"></div>
+    <p style="color:#8f93a1; margin-top:16px; font-size:16px;">Scanning stores for the best prices…</p>
+  </div>
+
+  <!-- EMPTY STATE -->
+  {% if not results and not query %}
+  <div class="center-empty" style="min-height:40vh;">
+    <div class="empty-icon">⌕</div>
+    <h2 class="empty-title">Find Any Product</h2>
+    <p class="empty-desc">
+      Type a product name like "iPhone 15" or "Nike shoes" to compare prices across stores.
+    </p>
+  </div>
+  {% endif %}
+
+  <!-- NO RESULTS STATE -->
+  {% if query and not results %}
+  <div class="center-empty" style="min-height:40vh;">
+    <div class="empty-icon">∅</div>
+    <h2 class="empty-title">No Results Found</h2>
+    <p class="empty-desc">
+      We couldn't find products matching "{{ query }}". Try a different search term.
+    </p>
+  </div>
+  {% endif %}
+
+  <!-- ERROR STATE -->
+  {% if error %}
+  <div class="center-empty" style="min-height:40vh;">
+    <div class="empty-icon" style="color:#ff5c5c;">⚠</div>
+    <h2 class="empty-title">Something Went Wrong</h2>
+    <p class="empty-desc">{{ error }}</p>
+  </div>
+  {% endif %}
+
+  <!-- 🔥 RESULTS -->
+  {% if results %}
+  <p style="color:#8f93a1; margin:20px 0 4px; font-size:14px; font-weight:600;">
+    {{ results|length }} result{{ 's' if results|length != 1 }} for "{{ query }}" — sorted by price
+  </p>
+
+  <div class="results-grid">
+    {% for item in results %}
+    <div class="result-card">
+
+      <!-- PRICE TAG (Lowest/Highest/Avg) -->
+      {% if item.price_tag %}
+      <div class="price-tag price-tag-{{ item.price_tag_color }}">{{ item.price_tag }}</div>
+      {% endif %}
+
+      <!-- SOURCE BADGE -->
+      <div class="source-badge">{{ item.source }}</div>
+
+      <!-- IMAGE -->
+      {% if item.image %}
+      <img src="{{ item.image }}" alt="{{ item.name }}" loading="lazy"
+        style="width:100%; height:140px; object-fit:contain; border-radius:12px; margin-bottom:10px; background:#0e1018;">
+      {% else %}
+      <div
+        style="width:100%; height:140px; border-radius:12px; margin-bottom:10px; background:#0e1018; display:grid; place-items:center; color:#555; font-size:40px;">
+        📦
+      </div>
+      {% endif %}
+
+      <!-- NAME -->
+      <div class="result-name">
+        {{ item.name[:80] }}{% if item.name|length > 80 %}…{% endif %}
+      </div>
+
+      <!-- PRICE + ORIGINAL -->
+      <div class="result-price">
+        {{ item.price }}
+        {% if item.original_price %}
+        <span
+          style="color:#7f8496; text-decoration:line-through; font-size:13px; font-weight:500; margin-left:6px;">{{
+          item.original_price }}</span>
+        {% endif %}
+      </div>
+
+      <!-- DISCOUNT -->
+      {% if item.discount %}
+      <div style="color:#27b33e; font-size:13px; font-weight:700; margin-top:4px;">{{ item.discount }}</div>
+      {% endif %}
+
+      <!-- RATING -->
+      {% if item.rating %}
+      <div style="color:#ffc107; font-size:13px; margin-top:4px;">★ {{ item.rating }}</div>
+      {% endif %}
+
+      <!-- TRACK PRICE BUTTON -->
+      <button class="track-btn" onclick="openTrackModal(this)"
+        data-name="{{ item.name }}"
+        data-price="{{ item.price }}"
+        data-image="{{ item.image }}"
+        data-source="{{ item.source }}"
+        data-original="{{ item.original_price }}"
+        data-discount="{{ item.discount }}"
+        data-rating="{{ item.rating }}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 01-3.46 0" />
+        </svg>
+        Track Price
+      </button>
+
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- ========== TRACK PRICE MODAL ========== -->
+<div class="modal-overlay" id="track-overlay" onclick="closeTrackModal()"></div>
+<div class="track-modal" id="track-modal">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <h2 class="sheet-title">Set Price Alert</h2>
+    <button class="sheet-close" onclick="closeTrackModal()">✕</button>
+  </div>
+
+  <div class="track-modal-product" id="track-product-info"></div>
+
+  <div class="form-group" style="margin-top:16px;">
+    <label>Your Target Price (₹)</label>
+    <input type="number" id="track-target-price" placeholder="Enter your target price" min="1" step="1">
+  </div>
+
+  <p style="color:#8f93a1; font-size:13px; margin:0 0 16px;">
+    We'll notify you when the price drops to or below your target.
+  </p>
+
+  <button class="auth-btn" id="track-submit-btn" onclick="submitTrackAlert()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+      stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; margin-right:6px;">
+      <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 01-3.46 0" />
+    </svg>
+    Create Alert
+  </button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // Show loading state on form submit
+  document.getElementById('search-form').addEventListener('submit', function (e) {
+    const query = document.getElementById('search-input').value.trim();
+    if (!query) {
+      e.preventDefault();
+      return;
+    }
+    document.getElementById('search-loading').style.display = 'block';
+  });
+
+  // --- Track Price Modal ---
+  let _trackData = {};
+
+  function parsePriceStr(s) {
+    return parseFloat((s || '0').replace(/[₹,Rs.]/g, '').trim()) || 0;
+  }
+
+  function openTrackModal(btn) {
+    _trackData = {
+      name: btn.dataset.name,
+      price: btn.dataset.price,
+      image: btn.dataset.image || '',
+      source: btn.dataset.source || '',
+      original: btn.dataset.original || '',
+      discount: btn.dataset.discount || '',
+      rating: btn.dataset.rating || '',
+    };
+
+    const currentPrice = parsePriceStr(_trackData.price);
+
+    document.getElementById('track-product-info').innerHTML = `
+      <div style="display:flex; gap:12px; align-items:center;">
+        ${_trackData.image
+          ? `<img src="${_trackData.image}" style="width:56px;height:56px;object-fit:contain;border-radius:12px;background:#0e1018;flex-shrink:0;">`
+          : '<div style="width:56px;height:56px;border-radius:12px;background:#0e1018;display:grid;place-items:center;font-size:28px;flex-shrink:0;">📦</div>'}
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_trackData.name}</div>
+          <div style="font-size:18px;font-weight:800;margin-top:4px;">₹${currentPrice.toLocaleString('en-IN')}</div>
+        </div>
+      </div>
+    `;
+
+    // Suggest a target price (10% below current)
+    const suggested = Math.round(currentPrice * 0.9);
+    document.getElementById('track-target-price').value = suggested > 0 ? suggested : '';
+
+    document.getElementById('track-overlay').classList.add('visible');
+    document.getElementById('track-modal').classList.add('open');
+    document.getElementById('track-target-price').focus();
+  }
+
+  function closeTrackModal() {
+    document.getElementById('track-overlay').classList.remove('visible');
+    document.getElementById('track-modal').classList.remove('open');
+  }
+
+  function showToast(message, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast toast-' + type + ' toast-show';
+    setTimeout(() => { toast.classList.remove('toast-show'); }, 3000);
+  }
+
+  async function submitTrackAlert() {
+    const targetPrice = parseFloat(document.getElementById('track-target-price').value);
+    const currentPrice = parsePriceStr(_trackData.price);
+
+    if (!targetPrice || targetPrice <= 0) {
+      showToast('Please enter a valid target price', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('track-submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Creating…';
+
+    try {
+      const res = await fetch('/api/alerts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          product_name: _trackData.name,
+          current_price: currentPrice,
+          target_price: targetPrice,
+          product_image: _trackData.image,
+          source: _trackData.source,
+          original_price: parsePriceStr(_trackData.original),
+          discount: _trackData.discount,
+          rating: _trackData.rating,
+        })
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        closeTrackModal();
+        showToast(data.message || 'Alert created!');
+      } else {
+        showToast(data.error || 'Failed to create alert', 'error');
+      }
+    } catch (e) {
+      showToast('Network error. Please try again.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; margin-right:6px;">
+        <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 01-3.46 0" />
+      </svg>Create Alert`;
+    }
+  }
+</script>
+
+{% endblock %}

@@ -1,0 +1,398 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="page">
+  <h1 class="hero-title">Deals You Can Trust</h1>
+  <p class="subtext">Search any product to find the best deals</p>
+
+  <!-- SEARCH FORM — actually hits the backend -->
+  <form id="deals-search-form" method="POST" action="/deals">
+    <div class="searchbar">
+      <span style="font-size:22px; color:#8e93a8; flex-shrink:0;">⌕</span>
+      <input type="text" name="query" id="deals-search" placeholder="Search for a product..."
+        value="{{ query if query else '' }}" autocomplete="off"
+        style="flex:1; background:none; border:none; color:white; outline:none; font-size:18px; font-weight:600;">
+      <button type="submit"
+        style="background:none; border:none; color:#6b68ff; font-size:16px; font-weight:700; cursor:pointer; white-space:nowrap;">
+        Search
+      </button>
+    </div>
+  </form>
+
+  <!-- LOADING SPINNER (hidden by default) -->
+  <div id="deals-loading" style="display:none; text-align:center; margin-top:40px;">
+    <div class="pulse-loader"></div>
+    <p style="color:#8f93a1; margin-top:16px; font-size:16px;">Finding the best deals…</p>
+  </div>
+
+  <!-- ============ SEARCH RESULTS ============ -->
+  {% if query %}
+    {% if search_results %}
+    <p style="color:#8f93a1; margin:20px 0 4px; font-size:14px; font-weight:600;">
+      {{ search_results|length }} deal{{ 's' if search_results|length != 1 }} found for "{{ query }}"
+    </p>
+
+    <div class="results-grid">
+      {% for item in search_results %}
+      <a href="{{ item.link }}" target="_blank" rel="noopener" style="text-decoration:none; color:white;">
+        <div class="result-card">
+
+          <!-- SOURCE BADGE -->
+          {% if item.source %}
+          <div class="source-badge">{{ item.source }}</div>
+          {% endif %}
+
+          <!-- IMAGE -->
+          {% if item.image %}
+          <img src="{{ item.image }}" alt="{{ item.name }}" loading="lazy"
+            style="width:100%; height:140px; object-fit:contain; border-radius:12px; margin-bottom:10px; background:#0e1018;">
+          {% else %}
+          <div
+            style="width:100%; height:140px; border-radius:12px; margin-bottom:10px; background:#0e1018; display:grid; place-items:center; color:#555; font-size:40px;">
+            📦
+          </div>
+          {% endif %}
+
+          <!-- NAME -->
+          <div class="result-name">
+            {{ item.name[:80] }}{% if item.name|length > 80 %}…{% endif %}
+          </div>
+
+          <!-- PRICE + ORIGINAL -->
+          <div class="result-price">
+            {{ item.price }}
+            {% if item.original_price %}
+            <span
+              style="color:#7f8496; text-decoration:line-through; font-size:13px; font-weight:500; margin-left:6px;">{{
+              item.original_price }}</span>
+            {% endif %}
+          </div>
+
+          <!-- DISCOUNT -->
+          {% if item.discount %}
+          <div style="color:#27b33e; font-size:13px; font-weight:700; margin-top:4px;">{{ item.discount }}</div>
+          {% endif %}
+
+          <!-- RATING -->
+          {% if item.rating %}
+          <div style="color:#ffc107; font-size:13px; margin-top:4px;">★ {{ item.rating }}</div>
+          {% endif %}
+
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <!-- NO RESULTS -->
+    <div style="text-align:center; margin-top:50px;">
+      <div style="font-size:56px; color:#555; margin-bottom:12px;">∅</div>
+      <h3 style="margin:0 0 8px; font-size:20px; font-weight:700;">No deals found</h3>
+      <p style="color:#8f93a1; font-size:15px; margin:0;">
+        We couldn't find products matching "{{ query }}". Try a different keyword.
+      </p>
+    </div>
+    {% endif %}
+
+  <!-- Divider between search results and trending -->
+  {% if search_results %}
+  <div style="margin:40px 0 10px; border-top:1px solid #2a2d3b;"></div>
+  {% endif %}
+  {% endif %}
+
+  <!-- ============ TRENDING DEALS (always shown) ============ -->
+  <h2 class="section-title" style="margin-top:{% if query and search_results %}16{% else %}30{% endif %}px;">
+    🔥 Trending Deals
+  </h2>
+  <p class="section-subtitle">Top discounts across stores, updated live</p>
+
+  <!-- Client-side filter for trending deals -->
+  <div class="searchbar" style="min-height:54px; border-radius:18px; padding:0 16px; font-size:16px; margin-bottom:8px;">
+    <span style="font-size:16px; color:#8e93a8; flex-shrink:0;">⌕</span>
+    <input type="text" id="trending-filter" placeholder="Filter trending deals..."
+      autocomplete="off"
+      style="flex:1; background:none; border:none; color:white; outline:none; font-size:15px; font-weight:500;">
+    <button type="button" id="trending-clear" title="Clear"
+      style="display:none; background:none; border:none; color:#8e93a8; font-size:16px; cursor:pointer; padding:2px 6px; line-height:1;">
+      ✕
+    </button>
+  </div>
+
+  <p id="trending-count" style="color:#8f93a1; margin:8px 0 0; font-size:13px; font-weight:600; display:none;"></p>
+  <div id="trending-empty" style="display:none; text-align:center; margin:30px 0;">
+    <p style="color:#8f93a1; font-size:15px;">No matching trending deals</p>
+  </div>
+
+  <div id="trending-list">
+  {% if deals %}
+    {% for deal in deals %}
+    <div class="trending-item card"
+      data-name="{{ deal.name|lower }}"
+      data-tag="{{ deal.tag|lower }}"
+      data-source="{{ deal.source|lower if deal.source else '' }}">
+      <div style="display:flex; gap:14px; align-items:center;">
+        <a href="{{ deal.link }}" target="_blank" rel="noopener"
+          style="display:flex; gap:14px; align-items:center; flex:1; min-width:0; text-decoration:none; color:inherit;">
+          {% if deal.image %}
+          <img src="{{ deal.image }}" alt="{{ deal.name }}"
+            style="width:64px; height:64px; object-fit:contain; border-radius:12px; background:#0e1018; flex-shrink:0;">
+          {% endif %}
+          <div style="flex:1; min-width:0;">
+            <p
+              style="margin:0 0 4px; font-size:16px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              {{ deal.name }}
+            </p>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span style="font-size:20px; font-weight:800;">{{ deal.price }}</span>
+              {% if deal.original_price %}
+              <span style="color:#7f8496; text-decoration:line-through; font-size:14px;">{{ deal.original_price }}</span>
+              {% endif %}
+              {% if deal.discount %}
+              <span style="color:#27b33e; font-size:13px; font-weight:700;">{{ deal.discount }}</span>
+              {% endif %}
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+              <small style="color:#5f5cff; font-weight:600;">{{ deal.tag }}</small>
+              {% if deal.source %}
+              <span class="source-badge" style="font-size:11px; padding:2px 8px;">{{ deal.source }}</span>
+              {% endif %}
+              {% if deal.rating %}
+              <span style="color:#ffc107; font-size:12px;">★ {{ deal.rating }}</span>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+        <!-- Track Price Button (compact) -->
+        <button class="track-btn-mini" onclick="event.stopPropagation(); openTrackModal(this)"
+          data-name="{{ deal.name }}"
+          data-price="{{ deal.price }}"
+          data-image="{{ deal.image }}"
+          data-source="{{ deal.source }}"
+          data-original="{{ deal.original_price }}"
+          data-discount="{{ deal.discount }}"
+          data-rating="{{ deal.rating }}"
+          title="Track Price">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 01-3.46 0" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="card">
+      <p>No trending deals available right now</p>
+      <small>Try searching for a product above!</small>
+    </div>
+  {% endif %}
+  </div>
+</div>
+
+<!-- ========== TRACK PRICE MODAL ========== -->
+<div class="modal-overlay" id="track-overlay" onclick="closeTrackModal()"></div>
+<div class="track-modal" id="track-modal">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <h2 class="sheet-title">Set Price Alert</h2>
+    <button class="sheet-close" onclick="closeTrackModal()">✕</button>
+  </div>
+
+  <div class="track-modal-product" id="track-product-info"></div>
+
+  <div class="form-group" style="margin-top:16px;">
+    <label>Your Target Price (₹)</label>
+    <input type="number" id="track-target-price" placeholder="Enter your target price" min="1" step="1">
+  </div>
+
+  <p style="color:#8f93a1; font-size:13px; margin:0 0 16px;">
+    We'll notify you when the price drops to or below your target.
+  </p>
+
+  <button class="auth-btn" id="track-submit-btn" onclick="submitTrackAlert()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+      stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; margin-right:6px;">
+      <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 01-3.46 0" />
+    </svg>
+    Create Alert
+  </button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// Show loading spinner on search form submit
+document.getElementById('deals-search-form').addEventListener('submit', function(e) {
+  const query = document.getElementById('deals-search').value.trim();
+  if (!query) {
+    e.preventDefault();
+    return;
+  }
+  document.getElementById('deals-loading').style.display = 'block';
+});
+
+// Client-side filter for trending deals section
+(function() {
+  const filterInput = document.getElementById('trending-filter');
+  const clearBtn    = document.getElementById('trending-clear');
+  const listEl      = document.getElementById('trending-list');
+  const countEl     = document.getElementById('trending-count');
+  const emptyEl     = document.getElementById('trending-empty');
+  const allItems    = Array.from(listEl.querySelectorAll('.trending-item'));
+
+  if (!allItems.length) return;
+
+  function filterTrending() {
+    const q = filterInput.value.trim().toLowerCase();
+    clearBtn.style.display = q ? 'block' : 'none';
+
+    if (!q) {
+      allItems.forEach(d => { d.style.display = ''; });
+      countEl.style.display = 'none';
+      emptyEl.style.display = 'none';
+      return;
+    }
+
+    const terms = q.split(/\s+/);
+    let visible = 0;
+
+    allItems.forEach(item => {
+      const haystack = [
+        item.dataset.name   || '',
+        item.dataset.tag    || '',
+        item.dataset.source || '',
+      ].join(' ');
+
+      const match = terms.every(t => haystack.includes(t));
+      item.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+
+    if (visible > 0) {
+      countEl.textContent = `${visible} trending deal${visible !== 1 ? 's' : ''} matching "${filterInput.value.trim()}"`;
+      countEl.style.display = 'block';
+      emptyEl.style.display = 'none';
+    } else {
+      countEl.style.display = 'none';
+      emptyEl.style.display = 'block';
+    }
+  }
+
+  filterInput.addEventListener('input', filterTrending);
+  filterInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') e.preventDefault();
+  });
+
+  clearBtn.addEventListener('click', function() {
+    filterInput.value = '';
+    filterTrending();
+    filterInput.focus();
+  });
+})();
+
+// --- Track Price Modal ---
+let _trackData = {};
+
+function parsePriceStr(s) {
+  return parseFloat((s || '0').replace(/[₹,Rs.]/g, '').trim()) || 0;
+}
+
+function openTrackModal(btn) {
+  _trackData = {
+    name: btn.dataset.name,
+    price: btn.dataset.price,
+    image: btn.dataset.image || '',
+    source: btn.dataset.source || '',
+    original: btn.dataset.original || '',
+    discount: btn.dataset.discount || '',
+    rating: btn.dataset.rating || '',
+  };
+
+  const currentPrice = parsePriceStr(_trackData.price);
+
+  document.getElementById('track-product-info').innerHTML = `
+    <div style="display:flex; gap:12px; align-items:center;">
+      ${_trackData.image
+        ? `<img src="${_trackData.image}" style="width:56px;height:56px;object-fit:contain;border-radius:12px;background:#0e1018;flex-shrink:0;">`
+        : '<div style="width:56px;height:56px;border-radius:12px;background:#0e1018;display:grid;place-items:center;font-size:28px;flex-shrink:0;">📦</div>'}
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_trackData.name}</div>
+        <div style="font-size:18px;font-weight:800;margin-top:4px;">₹${currentPrice.toLocaleString('en-IN')}</div>
+      </div>
+    </div>
+  `;
+
+  const suggested = Math.round(currentPrice * 0.9);
+  document.getElementById('track-target-price').value = suggested > 0 ? suggested : '';
+
+  document.getElementById('track-overlay').classList.add('visible');
+  document.getElementById('track-modal').classList.add('open');
+  document.getElementById('track-target-price').focus();
+}
+
+function closeTrackModal() {
+  document.getElementById('track-overlay').classList.remove('visible');
+  document.getElementById('track-modal').classList.remove('open');
+}
+
+function showToast(message, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = 'toast toast-' + type + ' toast-show';
+  setTimeout(() => { toast.classList.remove('toast-show'); }, 3000);
+}
+
+async function submitTrackAlert() {
+  const targetPrice = parseFloat(document.getElementById('track-target-price').value);
+  const currentPrice = parsePriceStr(_trackData.price);
+
+  if (!targetPrice || targetPrice <= 0) {
+    showToast('Please enter a valid target price', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('track-submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Creating…';
+
+  try {
+    const res = await fetch('/api/alerts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        product_name: _trackData.name,
+        current_price: currentPrice,
+        target_price: targetPrice,
+        product_image: _trackData.image,
+        source: _trackData.source,
+        original_price: parsePriceStr(_trackData.original),
+        discount: _trackData.discount,
+        rating: _trackData.rating,
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.success) {
+      closeTrackModal();
+      showToast(data.message || 'Alert created!');
+    } else {
+      showToast(data.error || 'Failed to create alert', 'error');
+    }
+  } catch (e) {
+    showToast('Network error. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+      stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px; margin-right:6px;">
+      <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 01-3.46 0" />
+    </svg>Create Alert`;
+  }
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Environment variables
+.env
+
+# macOS
+.DS_Store
+
+# Database
+pricepulse.db
+
+# VS Code
+.vscode/
+
+# Logs
+*.log

@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="page">
+  <div class="top-row">
+    <div class="pp-logo">
+      <div class="pp-logo-icon">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+          <polyline points="2,20 8,20 11,10 15,24 19,14 22,20 30,20" stroke="url(#pulse-grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <defs>
+            <linearGradient id="pulse-grad" x1="0" y1="0" x2="32" y2="0">
+              <stop offset="0%" stop-color="#6b68ff"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="pp-logo-text">PricePulse</span>
+    </div>
+    {% if current_user %}
+    <span style="color:#8f93a1; font-size:15px; font-weight:600;">Hi, {{ current_user.name.split()[0] }} 👋</span>
+    {% else %}
+    <a href="/login" class="login-btn" style="text-decoration:none;">Login</a>
+    {% endif %}
+  </div>
+
+  <h1 class="hero-title">Browse Directly: All in One</h1>
+  <p class="subtext">Browse directly on top platforms without installing the app</p>
+
+  <!-- Search Bar: filters stores live, submits to /search on Enter -->
+  <form action="/search" method="POST" id="home-search-form">
+    <div class="searchbar">
+      <span style="color:#8e93a8;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="16.5" y1="16.5" x2="21" y2="21" />
+        </svg>
+      </span>
+      <input type="text" name="query" id="store-search-input" placeholder="Search stores..." autocomplete="off"
+        style="flex:1;background:none;border:none;color:white;outline:none;font-size:18px;font-weight:600;">
+      <button type="submit"
+        style="background:none;border:none;color:#8e93a8;cursor:pointer;display:flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+        </svg>
+      </button>
+    </div>
+  </form>
+
+  <!-- Store Grid -->
+  <div class="store-grid" id="store-grid">
+
+    <!-- Row 1: Major Stores -->
+    <a href="https://www.amazon.in" target="_blank" class="store-card" data-name="Amazon">
+      <div class="store-logo" style="background:#232f3e;color:#ff9900;font-size:28px;font-weight:900;">a</div>
+      <div class="store-name">Amazon</div>
+    </a>
+
+    <a href="https://www.flipkart.com" target="_blank" class="store-card" data-name="Flipkart">
+      <div class="store-logo" style="background:#2874f0;color:#ffe500;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 3h18v18H3V3zm9 4l-4 5h3v5h2v-5h3l-4-5z" />
+        </svg>
+      </div>
+      <div class="store-name">Flipkart</div>
+    </a>
+
+    <a href="https://www.myntra.com" target="_blank" class="store-card" data-name="Myntra">
+      <div class="store-logo" style="background:#fff;color:#ff3f6c;font-size:26px;font-weight:900;">M</div>
+      <div class="store-name">Myntra</div>
+    </a>
+
+    <a href="https://www.meesho.com" target="_blank" class="store-card" data-name="Meesho">
+      <div class="store-logo" style="background:#570a4a;color:#fff;">
+        <span style="font-size:18px;font-weight:800;background:#e6007e;border-radius:8px;padding:4px 6px;">m</span>
+      </div>
+      <div class="store-name">Meesho</div>
+    </a>
+
+    <a href="https://www.ajio.com" target="_blank" class="store-card" data-name="Ajio">
+      <div class="store-logo" style="background:#5c7a8a;color:#fff;font-size:16px;font-weight:800;letter-spacing:1px;">
+        AJIO</div>
+      <div class="store-name">Ajio</div>
+    </a>
+
+    <a href="https://www.nykaafashion.com" target="_blank" class="store-card" data-name="Nykaa Fashion NykaaFashion">
+      <div class="store-logo" style="background:#fff;color:#e6007e;font-size:28px;font-weight:900;font-style:italic;">N
+      </div>
+      <div class="store-name">NykaaFashion</div>
+    </a>
+
+    <a href="https://www.croma.com" target="_blank" class="store-card" data-name="Croma">
+      <div class="store-logo" style="background:#0db14b;color:#fff;font-size:26px;font-weight:800;">C</div>
+      <div class="store-name">Croma</div>
+    </a>
+
+    <a href="https://www.healthkart.com" target="_blank" class="store-card" data-name="Healthkart">
+      <div class="store-logo" style="background:#e04848;color:#fff;font-size:18px;font-weight:900;letter-spacing:1px;">
+        HK</div>
+      <div class="store-name">Healthkart</div>
+    </a>
+
+    <a href="https://www.zara.com/in" target="_blank" class="store-card" data-name="Zara">
+      <div class="store-logo" style="background:#fff;color:#000;font-size:16px;font-weight:800;letter-spacing:3px;">ZARA
+      </div>
+      <div class="store-name">Zara</div>
+    </a>
+
+    <a href="https://www.jiomart.com" target="_blank" class="store-card" data-name="JioMart Jio Mart">
+      <div class="store-logo" style="background:#ff4747;color:#fff;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="7" y="3" width="10" height="6" rx="2" />
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+        </svg>
+      </div>
+      <div class="store-name">JioMart</div>
+    </a>
+
+    <a href="https://www.netmeds.com" target="_blank" class="store-card" data-name="Netmeds">
+      <div class="store-logo" style="background:#00b3a4;color:#fff;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="4" y="4" width="16" height="16" rx="3" />
+          <path d="M8 12l3 3 5-5" stroke="#fff" stroke-width="2.5" fill="none" />
+        </svg>
+      </div>
+      <div class="store-name">Netmeds</div>
+    </a>
+
+    <a href="https://www.cultsport.com" target="_blank" class="store-card" data-name="Cult Store CultStore Cult.fit">
+      <div class="store-logo" style="background:#1a1a2e;color:#5dade2;font-size:18px;font-weight:900;">❋</div>
+      <div class="store-name">Cult Store</div>
+    </a>
+
+    <a href="https://www.dailyobjects.com" target="_blank" class="store-card" data-name="DailyObjects Daily Objects">
+      <div class="store-logo" style="background:#f5c518;color:#000;font-size:18px;font-weight:900;">DO</div>
+      <div class="store-name">Dailyobjects</div>
+    </a>
+
+    <a href="https://www.tatacliq.com" target="_blank" class="store-card" data-name="TataCLiQ Tata CLiQ">
+      <div class="store-logo" style="background:#7b2d8e;color:#fff;font-size:24px;font-weight:900;">Q</div>
+      <div class="store-name">TatacliQ</div>
+    </a>
+
+    <a href="https://www.bewakoof.com" target="_blank" class="store-card" data-name="Bewakoof">
+      <div class="store-logo" style="background:#ffc107;color:#000;font-size:26px;">😎</div>
+      <div class="store-name">Bewakoof</div>
+    </a>
+
+    <a href="https://www.hp.com/in" target="_blank" class="store-card" data-name="HP Hewlett Packard">
+      <div class="store-logo" style="background:#0096d6;color:#fff;font-size:22px;font-weight:900;letter-spacing:1px;">
+        hp</div>
+      <div class="store-name">hp</div>
+    </a>
+
+    <a href="https://www.thesouledstore.com" target="_blank" class="store-card"
+      data-name="TheSouledStore The Souled Store">
+      <div class="store-logo"
+        style="background:#1c1c1c;color:#fff;font-size:14px;font-weight:800;letter-spacing:0.5px;">TSS</div>
+      <div class="store-name">Thesouledst...</div>
+    </a>
+
+    <a href="https://www.oneplus.in" target="_blank" class="store-card" data-name="OnePlus One Plus">
+      <div class="store-logo" style="background:#eb0028;color:#fff;font-size:16px;font-weight:800;">1+</div>
+      <div class="store-name">oneplus</div>
+    </a>
+
+    <a href="https://www.headphonezone.in" target="_blank" class="store-card" data-name="HeadphoneZone Headphone Zone">
+      <div class="store-logo" style="background:#5552e8;color:#fff;font-size:24px;">🎧</div>
+      <div class="store-name">Headphonez...</div>
+    </a>
+
+    <a href="https://www.etsy.com" target="_blank" class="store-card" data-name="Etsy">
+      <div class="store-logo" style="background:#f56400;color:#fff;font-size:18px;font-weight:800;">Etsy</div>
+      <div class="store-name">etsy</div>
+    </a>
+
+    <a href="https://www.vijaysales.com" target="_blank" class="store-card" data-name="Vijay Sales VijaSales">
+      <div class="store-logo"
+        style="background:#e8e8e8;color:#333;font-size:11px;font-weight:800;text-align:center;line-height:1.2;">
+        vijay<br>sales</div>
+      <div class="store-name">Vijay Sales</div>
+    </a>
+
+    <a href="https://www.giva.co" target="_blank" class="store-card" data-name="GIVA Giva Jewellery">
+      <div class="store-logo" style="background:#fff;color:#000;font-size:18px;font-weight:900;letter-spacing:2px;">GIVA
+      </div>
+      <div class="store-name">GIVA</div>
+    </a>
+
+    <a href="https://www.lg.com/in" target="_blank" class="store-card" data-name="LG Electronics">
+      <div class="store-logo" style="background:#fff;color:#a50034;font-size:24px;font-weight:900;">LG</div>
+      <div class="store-name">LG</div>
+    </a>
+
+    <a href="https://www.muscleblaze.com" target="_blank" class="store-card" data-name="MuscleBlaze Muscle Blaze">
+      <div class="store-logo" style="background:#1a1a2e;color:#ff4040;font-size:20px;font-weight:900;">MB</div>
+      <div class="store-name">MuscleBlaze</div>
+    </a>
+
+    <a href="https://www.snitch.co.in" target="_blank" class="store-card" data-name="Snitch">
+      <div class="store-logo" style="background:#1a1a2e;color:#fff;font-size:22px;">⌘</div>
+      <div class="store-name">Snitch</div>
+    </a>
+
+    <a href="https://www.vishalegamart.in" target="_blank" class="store-card"
+      data-name="Vishal Mega Mart VishalMegaMart">
+      <div class="store-logo" style="background:#fff;color:#e91e63;font-size:18px;font-weight:900;">VM</div>
+      <div class="store-name">Vishal Mega...</div>
+    </a>
+
+    <a href="https://www.wakefit.co" target="_blank" class="store-card" data-name="Wakefit">
+      <div class="store-logo" style="background:#fff;color:#5f5cff;font-size:22px;">☁</div>
+      <div class="store-name">Wakefit</div>
+    </a>
+
+    <a href="https://www.theloom.in" target="_blank" class="store-card" data-name="The Loom TheLoom">
+      <div class="store-logo" style="background:#fff;color:#333;font-size:24px;">✿</div>
+      <div class="store-name">The Loom</div>
+    </a>
+
+    <a href="https://www.bata.in" target="_blank" class="store-card" data-name="Bata India BataIndia">
+      <div class="store-logo" style="background:#fff;color:#e60000;font-size:16px;font-weight:900;font-style:italic;">
+        Bata</div>
+      <div class="store-name">Bata India</div>
+    </a>
+
+    <a href="https://www.campusshoes.com" target="_blank" class="store-card" data-name="Campus Shoes CampusShoes">
+      <div class="store-logo" style="background:#fff;color:#e60000;font-size:22px;font-style:italic;font-weight:700;">C
+      </div>
+      <div class="store-name">Campus Shoes</div>
+    </a>
+
+    <a href="https://www.mokobara.com" target="_blank" class="store-card" data-name="Mokobara">
+      <div class="store-logo" style="background:#1a1a2e;color:#fff;font-size:22px;font-weight:800;">m</div>
+      <div class="store-name">Mokobara</div>
+    </a>
+
+    <a href="https://www.puma.com/in" target="_blank" class="store-card" data-name="Puma">
+      <div class="store-logo" style="background:#1a1a2e;color:#fff;font-size:18px;font-weight:900;font-style:italic;">
+        PUMA</div>
+      <div class="store-name">Puma</div>
+    </a>
+
+    <a href="https://www.reliancedigital.in" target="_blank" class="store-card"
+      data-name="Reliance Digital RelianceDigital">
+      <div class="store-logo"
+        style="background:#fff;color:#e60000;font-size:10px;font-weight:800;text-align:center;line-height:1.2;">
+        Reliance<br><span style="color:#0066cc;">digital</span></div>
+      <div class="store-name">Reliance Dig...</div>
+    </a>
+
+    <a href="https://www.bonkerscorner.com" target="_blank" class="store-card" data-name="Bonkers Corner BonkersCorner">
+      <div class="store-logo"
+        style="background:#1a1a2e;color:#fff;font-size:10px;font-weight:900;letter-spacing:0.5px;text-align:center;line-height:1.3;">
+        BONKERS<br>CORNER</div>
+      <div class="store-name">Bonkers Cor...</div>
+    </a>
+
+  </div>
+</div>
+
+<script>
+  // Real-time store filtering
+  const searchInput = document.getElementById('store-search-input');
+  const storeCards = document.querySelectorAll('#store-grid .store-card');
+
+  searchInput.addEventListener('input', function () {
+    const query = this.value.toLowerCase().trim();
+
+    storeCards.forEach(card => {
+      const name = (card.getAttribute('data-name') || '').toLowerCase();
+      if (!query || name.includes(query)) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  });
+
+  // On form submit, if query looks like a store name we found, don't search products
+  // Otherwise submit to /search for product search
+  document.getElementById('home-search-form').addEventListener('submit', function (e) {
+    const query = searchInput.value.trim();
+    if (!query) {
+      e.preventDefault();
+      return;
+    }
+    // Check if only one store is visible — if so, open it
+    const visibleCards = [...storeCards].filter(c => c.style.display !== 'none');
+    if (visibleCards.length === 1) {
+      e.preventDefault();
+      visibleCards[0].click();
+      return;
+    }
+  });
+</script>
+
+{% endblock %}

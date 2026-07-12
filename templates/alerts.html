@@ -1,0 +1,537 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="page">
+
+  <!-- Top Row -->
+  <div class="top-row">
+    <button class="back-btn" onclick="history.back()">‹</button>
+    {% if alerts %}
+    <button class="filter-btn" id="open-filters-btn" onclick="openFilters()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+      </svg>
+      Filters
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Title -->
+  <h1 class="page-title">Smart Alerts</h1>
+
+  {% if not current_user %}
+  <!-- NOT LOGGED IN STATE -->
+  <div class="center-empty">
+    <div class="empty-icon">
+      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#666a77" stroke-width="1.2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 01-3.46 0" />
+      </svg>
+    </div>
+    <h2 class="empty-title">Login Required</h2>
+    <p class="empty-desc">
+      Sign in to start tracking prices and get notified when they drop.
+    </p>
+    <a href="/login" class="cta-btn">Sign In</a>
+  </div>
+
+  {% elif not alerts %}
+  <!-- EMPTY STATE -->
+  <div class="center-empty">
+    <div class="empty-icon">
+      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#666a77" stroke-width="1.2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 01-3.46 0" />
+      </svg>
+    </div>
+    <h2 class="empty-title">No Smart Alerts Yet</h2>
+    <p class="empty-desc">
+      Start tracking prices on your favorite products.
+      Set alerts to get notified as soon the price drops.
+    </p>
+    <a href="/search" class="cta-btn">Start Tracking</a>
+  </div>
+
+  {% else %}
+  <!-- STATS BAR -->
+  <div class="alerts-stats">
+    <div class="stat-chip">
+      <span class="stat-num">{{ alerts|length }}</span>
+      <span class="stat-label">Total</span>
+    </div>
+    <div class="stat-chip stat-active">
+      <span class="stat-num">{{ alerts|selectattr('is_active')|list|length }}</span>
+      <span class="stat-label">Active</span>
+    </div>
+    <div class="stat-chip stat-reached">
+      <span class="stat-num">{{ alerts|selectattr('is_reached')|list|length }}</span>
+      <span class="stat-label">Reached</span>
+    </div>
+  </div>
+
+  <!-- ALERT CARDS -->
+  <div id="alerts-list">
+    {% for alert in alerts %}
+    <div class="alert-card {% if alert.is_reached %}alert-reached{% endif %} {% if not alert.is_active %}alert-paused{% endif %}"
+         id="alert-{{ alert.id }}"
+         data-name="{{ alert.product_name|lower }}"
+         data-source="{{ alert.source|lower }}"
+         data-current="{{ alert.current_price }}"
+         data-target="{{ alert.target_price }}"
+         data-active="{{ alert.is_active }}"
+         data-reached="{{ alert.is_reached }}">
+
+      <!-- Reached Badge -->
+      {% if alert.is_reached %}
+      <div class="alert-reached-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        Target Reached!
+      </div>
+      {% endif %}
+
+      {% if not alert.is_active %}
+      <div class="alert-paused-badge">Paused</div>
+      {% endif %}
+
+      <div class="alert-card-body">
+        <!-- Image -->
+        <div class="alert-img-wrap">
+          {% if alert.product_image %}
+          <img src="{{ alert.product_image }}" alt="{{ alert.product_name }}" class="alert-img">
+          {% else %}
+          <div class="alert-img-placeholder">📦</div>
+          {% endif %}
+        </div>
+
+        <!-- Info -->
+        <div class="alert-info">
+          <div class="alert-product-name">
+            {{ alert.product_name[:60] }}{% if alert.product_name|length > 60 %}…{% endif %}
+          </div>
+
+          {% if alert.source %}
+          <span class="source-badge" style="font-size:11px; padding:2px 8px; margin-top:4px;">{{ alert.source }}</span>
+          {% endif %}
+
+          <div class="alert-prices">
+            <div class="alert-price-row">
+              <span class="alert-price-label">Current</span>
+              <span class="alert-price-value">₹{{ '{:,.0f}'.format(alert.current_price) }}</span>
+            </div>
+            <div class="alert-price-row">
+              <span class="alert-price-label">Target</span>
+              <span class="alert-price-value alert-target">₹{{ '{:,.0f}'.format(alert.target_price) }}</span>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="alert-progress-wrap">
+            <div class="alert-progress-bar">
+              <div class="alert-progress-fill {% if alert.is_reached %}fill-reached{% elif alert.progress >= 80 %}fill-close{% endif %}"
+                   style="width: {{ alert.progress }}%"></div>
+            </div>
+            <span class="alert-progress-pct">{{ alert.progress }}%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Price History Chart (hidden until toggled) -->
+      <div class="alert-history-wrap" id="history-wrap-{{ alert.id }}" style="display:none;">
+        <canvas id="history-chart-{{ alert.id }}" height="140"></canvas>
+      </div>
+
+      <!-- Actions -->
+      <div class="alert-actions">
+        <button class="alert-action-btn" onclick="toggleHistory({{ alert.id }})" id="history-btn-{{ alert.id }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+          </svg>
+          History
+        </button>
+        <button class="alert-action-btn" onclick="checkNow({{ alert.id }})" id="check-btn-{{ alert.id }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
+          </svg>
+          Check Now
+        </button>
+        <button class="alert-action-btn alert-toggle-btn" onclick="toggleAlert({{ alert.id }})"
+                title="{{ 'Pause' if alert.is_active else 'Resume' }}">
+          {% if alert.is_active %}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16" />
+            <rect x="14" y="4" width="4" height="16" />
+          </svg>
+          Pause
+          {% else %}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          Resume
+          {% endif %}
+        </button>
+        <button class="alert-action-btn alert-delete-btn" onclick="deleteAlert({{ alert.id }})" title="Delete">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14H6L5 6" />
+            <path d="M10 11v6" />
+            <path d="M14 11v6" />
+            <path d="M9 6V4h6v2" />
+          </svg>
+          Delete
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Add More -->
+  <a href="/search" class="add-alert-btn">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+      stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+    Track Another Product
+  </a>
+  {% endif %}
+
+</div>
+
+<!-- ========== FILTER MODAL (Bottom Sheet) ========== -->
+<div class="modal-overlay" id="filter-overlay" onclick="closeFilters()"></div>
+
+<div class="filter-sheet" id="filter-sheet">
+  <div class="sheet-handle"></div>
+
+  <div class="sheet-header">
+    <h2 class="sheet-title">Filters</h2>
+    <button class="sheet-close" onclick="closeFilters()">✕</button>
+  </div>
+
+  <div class="filter-tabs">
+    <button class="filter-tab active" id="tab-sort" onclick="switchTab('sort')">
+      <span class="tab-indicator"></span>
+      Sort By
+    </button>
+    <button class="filter-tab" id="tab-status" onclick="switchTab('status')">
+      Status
+    </button>
+  </div>
+
+  <!-- Sort By Panel -->
+  <div class="filter-panel" id="panel-sort">
+    <label class="filter-option">
+      <input type="radio" name="sort" value="latest" checked>
+      <span class="custom-check"></span>
+      Latest First
+    </label>
+    <label class="filter-option">
+      <input type="radio" name="sort" value="oldest">
+      <span class="custom-check"></span>
+      Oldest First
+    </label>
+    <label class="filter-option">
+      <input type="radio" name="sort" value="near">
+      <span class="custom-check"></span>
+      Near to Target
+    </label>
+    <label class="filter-option">
+      <input type="radio" name="sort" value="far">
+      <span class="custom-check"></span>
+      Far from Target
+    </label>
+    <label class="filter-option">
+      <input type="radio" name="sort" value="price-high">
+      <span class="custom-check"></span>
+      Current Price (High to Low)
+    </label>
+    <label class="filter-option">
+      <input type="radio" name="sort" value="price-low">
+      <span class="custom-check"></span>
+      Current Price (Low to High)
+    </label>
+  </div>
+
+  <!-- Status Panel (hidden by default) -->
+  <div class="filter-panel" id="panel-status" style="display:none;">
+    <label class="filter-option">
+      <input type="checkbox" name="status" value="all" checked>
+      <span class="custom-check"></span>
+      All Alerts
+    </label>
+    <label class="filter-option">
+      <input type="checkbox" name="status" value="active">
+      <span class="custom-check"></span>
+      Active Only
+    </label>
+    <label class="filter-option">
+      <input type="checkbox" name="status" value="paused">
+      <span class="custom-check"></span>
+      Paused Only
+    </label>
+    <label class="filter-option">
+      <input type="checkbox" name="status" value="reached">
+      <span class="custom-check"></span>
+      Target Reached
+    </label>
+  </div>
+
+  <div class="sheet-actions">
+    <button class="sheet-btn-clear" onclick="clearFilters()">Clear All</button>
+    <button class="sheet-btn-apply" onclick="applyFilters()">Apply Filters</button>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+  // --- Price History Chart ---
+  const historyCharts = {}; // alertId -> Chart instance
+
+  async function toggleHistory(alertId) {
+    const wrap = document.getElementById('history-wrap-' + alertId);
+    const isOpen = wrap.style.display !== 'none';
+
+    if (isOpen) {
+      wrap.style.display = 'none';
+      return;
+    }
+
+    wrap.style.display = 'block';
+
+    // Already rendered? don't refetch
+    if (historyCharts[alertId]) return;
+
+    try {
+      const res = await fetch(`/api/alerts/${alertId}/history`);
+      const data = await res.json();
+
+      if (!data.success || !data.history || data.history.length === 0) {
+        wrap.innerHTML = '<p style="text-align:center; color:#888; padding:16px;">No price history yet. Try "Check Now".</p>';
+        return;
+      }
+
+      const labels = data.history.map(h => {
+        const d = new Date(h.checked_at.replace(' ', 'T'));
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      });
+      const prices = data.history.map(h => h.price);
+      const targetLine = data.history.map(() => data.target_price);
+
+      const ctx = document.getElementById('history-chart-' + alertId).getContext('2d');
+      historyCharts[alertId] = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Price',
+              data: prices,
+              borderColor: '#4f8cff',
+              backgroundColor: 'rgba(79,140,255,0.15)',
+              tension: 0.25,
+              fill: true,
+              pointRadius: 3,
+            },
+            {
+              label: 'Target',
+              data: targetLine,
+              borderColor: '#ff5c5c',
+              borderDash: [6, 6],
+              pointRadius: 0,
+              fill: false,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: true, labels: { boxWidth: 12 } } },
+          scales: {
+            y: { beginAtZero: false, ticks: { callback: v => '₹' + v.toLocaleString() } }
+          }
+        }
+      });
+    } catch (e) {
+      wrap.innerHTML = '<p style="text-align:center; color:#c00; padding:16px;">Could not load history.</p>';
+    }
+  }
+
+  // --- Check Now ---
+  async function checkNow(alertId) {
+    const btn = document.getElementById('check-btn-' + alertId);
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = 'Checking…';
+
+    try {
+      const res = await fetch(`/api/alerts/${alertId}/check`, { method: 'POST' });
+      const data = await res.json();
+
+      if (data.success) {
+        showToast(`Updated: ₹${data.new_price.toLocaleString()}`);
+        // Drop cached chart so it refetches with the new point next time it's opened
+        if (historyCharts[alertId]) {
+          historyCharts[alertId].destroy();
+          delete historyCharts[alertId];
+        }
+        setTimeout(() => location.reload(), 700);
+      } else {
+        showToast(data.message || 'Could not fetch a fresh price.', 'error');
+      }
+    } catch (e) {
+      showToast('Network error', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = original;
+    }
+  }
+
+  // --- Filter Modal ---
+  function openFilters() {
+    document.getElementById('filter-overlay').classList.add('visible');
+    document.getElementById('filter-sheet').classList.add('open');
+  }
+
+  function closeFilters() {
+    document.getElementById('filter-overlay').classList.remove('visible');
+    document.getElementById('filter-sheet').classList.remove('open');
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tab-sort').classList.toggle('active', tab === 'sort');
+    document.getElementById('tab-status').classList.toggle('active', tab === 'status');
+    document.getElementById('panel-sort').style.display = tab === 'sort' ? 'block' : 'none';
+    document.getElementById('panel-status').style.display = tab === 'status' ? 'block' : 'none';
+  }
+
+  function clearFilters() {
+    document.querySelectorAll('.filter-panel input').forEach(inp => {
+      inp.checked = false;
+    });
+    // Reset to default
+    document.querySelector('input[name="sort"][value="latest"]').checked = true;
+    document.querySelector('input[name="status"][value="all"]').checked = true;
+
+    // Show all cards
+    document.querySelectorAll('.alert-card').forEach(card => {
+      card.style.display = '';
+      card.style.order = '';
+    });
+  }
+
+  function applyFilters() {
+    const cards = Array.from(document.querySelectorAll('.alert-card'));
+    const sortVal = document.querySelector('input[name="sort"]:checked')?.value || 'latest';
+    const statusChecked = Array.from(document.querySelectorAll('input[name="status"]:checked')).map(i => i.value);
+
+    // Status filter
+    cards.forEach(card => {
+      const isActive = card.dataset.active === '1';
+      const isReached = card.dataset.reached === '1';
+      let show = true;
+
+      if (statusChecked.length && !statusChecked.includes('all')) {
+        show = false;
+        if (statusChecked.includes('active') && isActive && !isReached) show = true;
+        if (statusChecked.includes('paused') && !isActive) show = true;
+        if (statusChecked.includes('reached') && isReached) show = true;
+      }
+
+      card.style.display = show ? '' : 'none';
+    });
+
+    // Sort
+    const list = document.getElementById('alerts-list');
+    const sorted = cards.filter(c => c.style.display !== 'none');
+
+    sorted.sort((a, b) => {
+      switch (sortVal) {
+        case 'latest': return 0; // already sorted by server
+        case 'oldest': return -1; // reverse
+        case 'near':
+          return parseFloat(b.querySelector('.alert-progress-fill')?.style.width || 0) -
+                 parseFloat(a.querySelector('.alert-progress-fill')?.style.width || 0);
+        case 'far':
+          return parseFloat(a.querySelector('.alert-progress-fill')?.style.width || 0) -
+                 parseFloat(b.querySelector('.alert-progress-fill')?.style.width || 0);
+        case 'price-high':
+          return parseFloat(b.dataset.current) - parseFloat(a.dataset.current);
+        case 'price-low':
+          return parseFloat(a.dataset.current) - parseFloat(b.dataset.current);
+        default: return 0;
+      }
+    });
+
+    if (sortVal === 'oldest') sorted.reverse();
+    sorted.forEach(card => list.appendChild(card));
+
+    closeFilters();
+  }
+
+  // --- Toast ---
+  function showToast(message, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast toast-' + type + ' toast-show';
+    setTimeout(() => { toast.classList.remove('toast-show'); }, 3000);
+  }
+
+  // --- Toggle Alert ---
+  async function toggleAlert(alertId) {
+    try {
+      const res = await fetch(`/api/alerts/${alertId}/toggle`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        showToast(data.is_active ? 'Alert resumed' : 'Alert paused');
+        setTimeout(() => location.reload(), 500);
+      } else {
+        showToast(data.error || 'Failed', 'error');
+      }
+    } catch (e) {
+      showToast('Network error', 'error');
+    }
+  }
+
+  // --- Delete Alert ---
+  async function deleteAlert(alertId) {
+    if (!confirm('Remove this price alert?')) return;
+    try {
+      const res = await fetch(`/api/alerts/${alertId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        const card = document.getElementById('alert-' + alertId);
+        card.style.transition = 'opacity 0.3s, transform 0.3s';
+        card.style.opacity = '0';
+        card.style.transform = 'translateX(100px)';
+        setTimeout(() => {
+          card.remove();
+          // If no more alerts, reload to show empty state
+          if (!document.querySelectorAll('.alert-card').length) {
+            location.reload();
+          }
+        }, 350);
+        showToast('Alert removed');
+      } else {
+        showToast(data.error || 'Failed', 'error');
+      }
+    } catch (e) {
+      showToast('Network error', 'error');
+    }
+  }
+</script>
+
+{% endblock %}
