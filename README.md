@@ -89,14 +89,6 @@ Built using **Python, Flask, Selenium, BeautifulSoup, SQLite, HTML, CSS, and Jav
 
 ![Signup](screenshots/signup.png)
 
----
-
-## 👤 Profile
-
-![Profile](screenshots/profile.png)
-
----
-
 # 🏗️ System Architecture
 
 ```text
