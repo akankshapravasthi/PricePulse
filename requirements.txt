@@ -1,6 +1,8 @@
-flask
+Flask
 requests
 beautifulsoup4
 selenium
 webdriver-manager
 APScheduler
+Werkzeug
+gunicorn
